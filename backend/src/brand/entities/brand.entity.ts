@@ -1,1 +1,26 @@
-export class Brand {}
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { Product } from '../../product/entities/product.entity';
+
+@Entity('brand')
+export class Brand {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar', length: 60, unique: true })
+  name: string;
+
+  @Column({ type: 'boolean', default: false })
+  isSeed: boolean;
+
+  @CreateDateColumn({ type: 'timestamptz', name: 'createdAt' })
+  createdAt: Date;
+
+  @OneToMany(() => Product, (product) => product.brand)
+  products: Product[];
+}

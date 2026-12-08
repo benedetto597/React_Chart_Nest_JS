@@ -1,235 +1,190 @@
-# React Chart NestJS
+# React Chart NestJS — Product Catalog Dashboard
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-4.x-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-1.8-764ABC?logo=redux&logoColor=white)
+![Chart.js](https://img.shields.io/badge/Chart.js-4-FF6384?logo=chartdotjs&logoColor=white)
 ![NestJS](https://img.shields.io/badge/NestJS-8-E0234E?logo=nestjs&logoColor=white)
 ![TypeORM](https://img.shields.io/badge/TypeORM-0.2-FE0803)
-![MySQL](https://img.shields.io/badge/MySQL-5.7-4479A1?logo=mysql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker_Compose-2.4-2496ED?logo=docker&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Full-stack TypeScript scaffold combining a **React + Redux Toolkit** client (intended for Chart.js data visualization) with a **NestJS + TypeORM + MySQL** REST API documented via Swagger and backed by Docker Compose.
+Full-stack TypeScript product-catalog dashboard combining a **React 18 + Redux Toolkit + Chart.js** frontend with a **NestJS 8 + TypeORM 0.2 + PostgreSQL** REST API, structured to deploy as a single **Vercel** project (static SPA + single Node.js serverless function backed by Neon Postgres).
 
-> Early-stage prototype from May 2022. The Dockerized MySQL setup, NestJS resource modules (`brand`, `category`, `product`), Swagger UI, TypeORM configuration, and React + Redux Toolkit client are scaffolded; database persistence in the services and Chart.js views in the frontend were planned next steps and are not yet implemented.
-
-## Overview
-
-This repository is a multi-package workspace (`backend/` and `frontend/`) built to explore a typed full-stack architecture where a React frontend renders product catalog metrics (brands, categories, and products) served by a NestJS API connected to a containerized MySQL database.
-
-- **Backend (`backend/`)**: NestJS 8 application with CORS enabled, OpenAPI/Swagger documentation at `/api`, TypeORM configured for MySQL (`mysql2`), and three generated REST CRUD modules (`brand`, `category`, `product`).
-- **Frontend (`frontend/`)**: Create React App TypeScript template preconfigured with Redux Toolkit (`@reduxjs/toolkit`) and `react-redux` ready for state slices and Chart.js components.
-- **Database (`docker-compose.yml`)**: Containerized `mysql:5.7.25` instance using a persistent external Docker volume (`mysql-volume`).
+> **Project history:** Originally scaffolded in May 2022 as a NestJS + CRA learning starter; completed in 2026 with PostgreSQL persistence, SQL analytics, deterministic seeding, public-demo guardrails, interactive Chart.js views, and single-project Vercel deployment.
 
 ## Features
 
-- **Modular NestJS REST API**: Generated controller, service, module, DTO, and entity scaffolds for `brand`, `category`, and `product`, plus the root health/greeting endpoint (`GET /`). Service methods currently return placeholder strings rather than querying the database.
-- **Interactive API documentation**: Automatic OpenAPI schema and Swagger UI served at `/api` via `@nestjs/swagger` and `swagger-ui-express`.
-- **CORS enabled**: Cross-origin requests are enabled in `backend/src/main.ts` for local frontend-to-backend integration.
-- **TypeORM MySQL integration**: `TypeOrmModule.forRoot` configured in `backend/src/app.module.ts` with retry handling, schema sync, and `-06:00` timezone alignment.
-- **Redux Toolkit frontend starter**: Typed Redux store (`RootState`, `AppDispatch`, `AppThunk`), typed hooks (`useAppDispatch`, `useAppSelector`), and the starter `counter` slice in `frontend/src/`.
-- **Dockerized MySQL database**: Single-command local database container (`ChartApp`) with persistent storage via an external Docker volume.
+- **Interactive catalog dashboard (`frontend/`)**:
+  - KPI summary cards for total products, total units in stock, and total stock value.
+  - **Products by brand** bar chart and **Stock value by category** doughnut chart powered by `chart.js` and `react-chartjs-2`.
+  - Validated **Add product** form and responsive product table where visitor-created rows can be deleted and seed rows are marked read-only.
+  - Redux Toolkit async thunks using native `fetch`, cold-start loading indicator, error handling, and mobile-friendly layout down to `375px`.
+- **NestJS REST API (`backend/`)**:
+  - PostgreSQL persistence via `pg` and TypeORM (`brand`, `category`, and `product` tables) configured solely via `DATABASE_URL` with strict SSL on remote hosts.
+  - Full CRUD endpoints under `/api` with `ParseIntPipe`, global `ValidationPipe` (`whitelist: true`, no implicit type conversion), and proper HTTP status codes (`400`, `403`, `404`, `409`).
+  - SQL-aggregated `GET /api/stats` endpoint including brands and categories with zero products.
+  - Deterministic startup seeding (6 fictional brands, 5 categories, 40 products) protected by a PostgreSQL transaction advisory lock for safe concurrent cold starts.
+  - Read-only protection on seed records (`PATCH`/`DELETE` return `403`) and optional `DEMO_MODE=true` safeguards (automatic TTL expiry of visitor rows, `MAX_PRODUCTS` eviction of oldest visitor products, and a cap of 20 visitor brands and 20 visitor categories).
+  - Swagger UI served at `/api/docs` during local development and omitted in the serverless entrypoint.
+- **Single-project Vercel deployment (`api/index.js` + `vercel.json`)**:
+  - Serves the static CRA build from `frontend/build` and rewrites `/api/(.*)` to the single CommonJS serverless handler `api/index.js`, which delegates to the compiled `backend/dist/serverless` bundle and caches the initialized NestJS instance across warm invocations.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Client["Frontend (React + Redux Toolkit)"]
-        UI["React 18 UI<br/>(Chart.js views planned)"]
-        STORE["Redux Toolkit Store<br/>(counter slice scaffold)"]
+    subgraph Client["Frontend (CRA · React 18 · Redux Toolkit · Chart.js)"]
+        UI["Dashboard UI<br/>KPIs · Charts · Form · Table"]
+        STORE["Redux Store<br/>catalogSlice + async thunks"]
         UI <--> STORE
     end
 
-    subgraph API["Backend (NestJS 8 REST API)"]
-        SWAG["Swagger UI<br/>/api"]
-        APP["AppController<br/>/"]
-        CTRL["Resource Controllers<br/>/brand · /category · /product"]
-        SVC["Resource Services<br/>(CRUD stubs)"]
-        ORM["TypeORM<br/>(mysql2 driver)"]
-        CTRL --> SVC
-        SVC -.->|"planned"| ORM
+    subgraph Serverless["Vercel Project Root"]
+        ENTRY["api/index.js<br/>(rewrites /api/*)"]
+        NEST["NestJS 8 App<br/>backend/dist/serverless"]
+        ENTRY --> NEST
     end
 
-    subgraph Infra["Docker Compose"]
-        DB[("MySQL 5.7<br/>ChartApp container<br/>port 3306")]
+    subgraph DB["PostgreSQL (Neon / Local Docker)"]
+        PG[("brand · category · product")]
     end
 
-    UI -.->|"HTTP/JSON (planned)"| CTRL
-    ORM --> DB
+    STORE -->|"/api/*"| ENTRY
+    NEST -->|"TypeORM + pg (pool max 3)"| PG
 ```
 
-| Component | Path | Responsibility |
+## API endpoints
+
+| Method | Path | Description |
 |---|---|---|
-| **React client** | `frontend/src/` | SPA scaffold with Redux Toolkit store and typed hooks; intended host for Chart.js visualizations |
-| **NestJS bootstrap** | `backend/src/main.ts` | Enables CORS, mounts Swagger UI at `/api`, and listens on port `3000` |
-| **App module** | `backend/src/app.module.ts` | Registers `TypeOrmModule` (MySQL) and wires `BrandModule`, `CategoryModule`, and `ProductModule` |
-| **Domain modules** | `backend/src/{brand,category,product}/` | REST controllers, placeholder CRUD services, empty DTOs, and empty entity classes |
-| **MySQL service** | `docker-compose.yml` | Runs `mysql:5.7.25` container `ChartApp` on port `3306` backed by external volume `mysql-volume` |
+| `GET` | `/api/health` | Health check (`{ "status": "ok" }`) |
+| `GET` | `/api/stats` | SQL-computed `productsByBrand`, `stockValueByCategory`, and `totals` |
+| `POST` | `/api/brand` | Create a brand (`201`; `409` on duplicate or demo cap) |
+| `GET` | `/api/brand` | List all brands |
+| `GET` | `/api/brand/:id` | Get a brand by ID |
+| `PATCH` | `/api/brand/:id` | Update a visitor brand (`403` on seed rows) |
+| `DELETE` | `/api/brand/:id` | Delete a visitor brand (`403` on seed rows, `409` if referenced by products) |
+| `POST` | `/api/category` | Create a category (`201`; `409` on duplicate or demo cap) |
+| `GET` | `/api/category` | List all categories |
+| `GET` | `/api/category/:id` | Get a category by ID |
+| `PATCH` | `/api/category/:id` | Update a visitor category (`403` on seed rows) |
+| `DELETE` | `/api/category/:id` | Delete a visitor category (`403` on seed rows, `409` if referenced by products) |
+| `POST` | `/api/product` | Create a product (`brandId`, `categoryId`, `name`, `price`, `stock`) |
+| `GET` | `/api/product` | List all products with nested `brand`, `category`, and `readOnly` |
+| `GET` | `/api/product/:id` | Get a product by ID |
+| `PATCH` | `/api/product/:id` | Update a visitor product (`403` on seed rows) |
+| `DELETE` | `/api/product/:id` | Delete a visitor product (`403` on seed rows) |
+| `GET` | `/api/docs` | Swagger UI (local `npm run start:dev` / `start:prod` only) |
 
-### API endpoints
-
-All routes are served on `http://localhost:3000` when the backend is running. Resource endpoints currently return NestJS CLI placeholder messages.
-
-| Method | Path | Controller | Handler |
-|---|---|---|---|
-| `GET` | `/api` | Swagger UI | Interactive OpenAPI documentation (`Nest Workshop v1.0`) |
-| `GET` | `/` | `AppController` | `getHello` — returns `"Hello World!"` |
-| `POST` | `/brand` | `BrandController` | `create` — create a brand |
-| `GET` | `/brand` | `BrandController` | `findAll` — list brands |
-| `GET` | `/brand/:id` | `BrandController` | `findOne` — get a brand by ID |
-| `PATCH` | `/brand/:id` | `BrandController` | `update` — update a brand by ID |
-| `DELETE` | `/brand/:id` | `BrandController` | `remove` — delete a brand by ID |
-| `POST` | `/category` | `CategoryController` | `create` — create a category |
-| `GET` | `/category` | `CategoryController` | `findAll` — list categories |
-| `GET` | `/category/:id` | `CategoryController` | `findOne` — get a category by ID |
-| `PATCH` | `/category/:id` | `CategoryController` | `update` — update a category by ID |
-| `DELETE` | `/category/:id` | `CategoryController` | `remove` — delete a category by ID |
-| `POST` | `/product` | `ProductController` | `create` — create a product |
-| `GET` | `/product` | `ProductController` | `findAll` — list products |
-| `GET` | `/product/:id` | `ProductController` | `findOne` — get a product by ID |
-| `PATCH` | `/product/:id` | `ProductController` | `update` — update a product by ID |
-| `DELETE` | `/product/:id` | `ProductController` | `remove` — delete a product by ID |
-
-## Tech stack
-
-| Layer | Technology |
-|---|---|
-| **Language** | TypeScript 4 (`backend`: 4.3, `frontend`: 4.6) |
-| **Frontend** | React 18, Create React App (`react-scripts` 5), Redux Toolkit 1.8, React Redux 8 |
-| **Backend** | NestJS 8, Express (`@nestjs/platform-express`), RxJS 7 |
-| **API Docs** | Swagger / OpenAPI (`@nestjs/swagger` 5, `swagger-ui-express`) |
-| **ORM & Database** | TypeORM 0.2 (`@nestjs/typeorm` 8), `mysql2`, MySQL 5.7 |
-| **Infrastructure** | Docker & Docker Compose (v2.4) |
-| **Testing & Linting** | Jest, Supertest, React Testing Library, ESLint, Prettier |
-
-## Getting started
+## Getting started (local development)
 
 ### Prerequisites
 
-- **Node.js** 16 LTS (recommended for NestJS 8 / `react-scripts` 5 compatibility) and **npm**
-- **Docker** and **Docker Compose**
+- Node.js (18+ recommended) and npm
+- Docker and Docker Compose (for local PostgreSQL 17)
 
-### Known caveats in the current scaffold
+### 1. Start PostgreSQL with Docker Compose
 
-Before starting the backend against Dockerized MySQL, note two issues in the existing source files:
-
-1. **Duplicate import**: `backend/src/app.module.ts` imports `BrandModule` twice (lines 5 and 10), which causes a TypeScript compilation error until the duplicate line is removed.
-2. **Database name mismatch**: `docker-compose.yml` creates `charApp`, while `backend/src/app.module.ts` connects to `chartApp`. Align the database name (or create `chartApp` manually in MySQL) before starting the backend.
-
-### 1. Start MySQL with Docker Compose
-
-Create the external volume referenced by `docker-compose.yml` and start the MySQL container:
+Set `POSTGRES_PASSWORD` in your shell or a root `.env` file (see `.env.example`), then start PostgreSQL:
 
 ```bash
-docker volume create --name=mysql-volume
-docker-compose up -d
+export POSTGRES_PASSWORD=your_local_password
+docker compose up -d
 ```
 
-Optional — open a MySQL client inside the `ChartApp` container to inspect the database or align the global timezone (`-06:00`, matching `backend/src/app.module.ts`):
+### 2. Configure environment variables
 
-```bash
-docker exec -it ChartApp mysql -u root -p
-# Inside the MySQL shell:
-# CREATE DATABASE IF NOT EXISTS chartApp;
-# SET GLOBAL time_zone = '-06:00';
+Copy `.env.example` to `backend/.env` (or export variables in your shell) and point `DATABASE_URL` at your local Postgres container:
+
+```env
+DATABASE_URL=postgresql://chartapp:your_local_password@localhost:5432/chartapp
+DEMO_MODE=true
+MAX_PRODUCTS=100
+DEMO_TTL_HOURS=24
 ```
 
-### 2. Install and run the backend
+### 3. Install and run the backend
 
 ```bash
-cd backend
-npm install
-npm run start:dev
+npm ci --prefix backend
+npm run start:dev --prefix backend
 ```
 
-Once running, the API listens on `http://localhost:3000` and Swagger UI is available at `http://localhost:3000/api`.
+The API listens on `http://localhost:3000/api` and Swagger UI is available at `http://localhost:3000/api/docs`.
 
-### 3. Install and run the frontend
+### 4. Install and run the frontend
 
-Both NestJS and Create React App default to port `3000`. Run the frontend on another port (for example `3001`) when both apps are running locally:
+Run CRA on port `3001` (`frontend/package.json` proxies `/api` requests to `http://localhost:3000`):
 
 ```bash
-cd frontend
-npm install
-PORT=3001 npm start
+npm ci --prefix frontend
+PORT=3001 npm start --prefix frontend
 ```
 
 On Windows PowerShell:
 
 ```powershell
-cd frontend
-npm install
-$env:PORT = "3001"; npm start
+$env:PORT = "3001"; npm start --prefix frontend
 ```
 
-## Configuration
+## Deploying to Vercel
 
-Database settings are currently hardcoded in `docker-compose.yml` and `backend/src/app.module.ts` (no `.env` file is wired yet).
+1. Provision a PostgreSQL database (for example on [Neon](https://neon.tech/)).
+2. Import this repository as a **single Vercel project** using the repository root (Vercel reads `vercel.json` automatically).
+3. Configure the following environment variables in Vercel Project Settings:
+   - `DATABASE_URL`: PostgreSQL connection string with SSL enabled (e.g. `postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require`)
+   - `DEMO_MODE`: `true` (optional; enables public-demo TTL cleanup and caps)
+   - `MAX_PRODUCTS`: `100` (optional; default `100`)
+   - `DEMO_TTL_HOURS`: `24` (optional; default `24`)
+   - `DB_SYNC`: omit or set to `true` for initial schema creation (set `false` to disable TypeORM `synchronize`)
+4. Deploy. `vercel.json` runs `npm ci` in both packages, builds `backend` then `frontend`, serves `frontend/build`, and routes `/api/*` to `api/index.js`.
 
-| Setting | Source | Current value / note |
-|---|---|---|
-| `MYSQL_DATABASE` | `docker-compose.yml` | `charApp` (differs from `chartApp` in `app.module.ts`) |
-| `MYSQL_USER` | `docker-compose.yml` | Local dev user (matches `username` in `app.module.ts`) |
-| `MYSQL_PASSWORD` / `MYSQL_ROOT_PASSWORD` | `docker-compose.yml` | Local dev credentials — replace with `<your-password>` or env vars before any shared use |
-| `host` / `port` | `backend/src/app.module.ts` | `localhost` / `3306` |
-| `database` | `backend/src/app.module.ts` | `chartApp` |
-| `entities` | `backend/src/app.module.ts` | `['src/entity/**/*.ts']` |
-| `synchronize` | `backend/src/app.module.ts` | `true` (auto-syncs schema in development) |
-| `timezone` | `backend/src/app.module.ts` | `'-06:00'` |
-
-## Testing
-
-Both packages include starter test suites generated by the NestJS CLI and Create React App.
-
-Backend (Jest + Supertest):
+## Testing and builds
 
 ```bash
-cd backend
-npm test              # unit specs (src/**/*.spec.ts)
-npm run test:cov      # unit specs with coverage report
-npm run test:e2e      # end-to-end spec (test/app.e2e-spec.ts)
-```
+# Backend unit tests (no database required)
+npm test --prefix backend
 
-Frontend (React Testing Library + Jest):
+# Backend production build
+npm run build --prefix backend
 
-```bash
-cd frontend
-npm test              # interactive watch mode (App.test.tsx, counterSlice.spec.ts)
+# Frontend unit/component tests
+CI=true npm test --prefix frontend
+
+# Frontend production build
+CI=true npm run build --prefix frontend
 ```
 
 ## Project structure
 
 ```text
 React_Chart_Nest_JS/
-├── docker-compose.yml            # MySQL 5.7 container (ChartApp) and external volume config
-├── LICENSE                       # MIT license
-├── backend/                      # NestJS 8 + TypeORM REST API
-│   ├── package.json              # Backend scripts and dependencies
-│   ├── src/
-│   │   ├── main.ts               # App bootstrap, CORS, Swagger UI (/api), port 3000
-│   │   ├── app.module.ts         # Root module and TypeORM MySQL configuration
-│   │   ├── app.controller.ts     # Root GET / endpoint
-│   │   ├── brand/                # Brand CRUD controller, stub service, DTOs, entity, specs
-│   │   ├── category/             # Category CRUD controller, stub service, DTOs, entity, specs
-│   │   └── product/              # Product CRUD controller, stub service, DTOs, entity, specs
-│   └── test/
-│       └── app.e2e-spec.ts       # Supertest e2e starter test
-└── frontend/                     # React 18 + Redux Toolkit TypeScript client
-    ├── package.json              # Frontend scripts and dependencies
-    ├── public/                   # Static HTML template and icons
-    └── src/
-        ├── index.tsx             # React entry point with Redux Provider
-        ├── App.tsx               # Root component (CRA starter view)
-        ├── app/                  # Redux store configuration and typed hooks
-        └── features/counter/     # Starter Redux slice, component, and unit spec
+├── api/
+│   └── index.js                  # Vercel serverless CommonJS entrypoint (/api/*)
+├── backend/                      # NestJS 8 + TypeORM 0.2 + PostgreSQL REST API
+│   └── src/
+│       ├── app.factory.ts        # Shared NestJS app setup (prefix, ValidationPipe, optional Swagger)
+│       ├── app.module.ts         # Root module with ConfigModule + TypeORM Postgres setup
+│       ├── main.ts               # Local HTTP server (port 3000, Swagger at /api/docs)
+│       ├── serverless.ts         # Cached Express handler for Vercel serverless invocations
+│       ├── database/             # DATABASE_URL & SSL configuration helper
+│       ├── demo/                 # DEMO_MODE TTL expiry and cap enforcement
+│       ├── seed/                 # Deterministic 6-brand / 5-category / 40-product seed
+│       ├── stats/                # SQL-aggregated /api/stats endpoint
+│       ├── brand/                # Brand entity, DTOs, controller, service, unit specs
+│       ├── category/             # Category entity, DTOs, controller, service, unit specs
+│       └── product/              # Product entity, DTOs, controller, service, unit specs
+├── frontend/                     # React 18 + Redux Toolkit + Chart.js dashboard
+│   └── src/
+│       ├── app/                  # Redux store and typed hooks
+│       ├── components/           # DemoNotice, KpiCards, CatalogCharts, AddProductForm, ProductTable
+│       └── features/catalog/     # API client, Redux slice, types, unit specs
+├── docker-compose.yml            # Local PostgreSQL 17 service with named volume
+├── vercel.json                   # Single-project Vercel build & /api rewrite config
+├── .vercelignore                 # Files excluded from Vercel uploads
+└── .env.example                  # Example environment variables
 ```
-
-## Roadmap
-
-- Remove the duplicate `BrandModule` import in `backend/src/app.module.ts` and align the MySQL database name (`chartApp`) with `docker-compose.yml`.
-- Define TypeORM entity columns/relations (`Brand`, `Category`, `Product`), add DTO validation (`class-validator`), and replace the service stubs with real repository queries.
-- Install Chart.js (e.g., `chart.js` / `react-chartjs-2`) and an HTTP client in `frontend/`, wire Redux slices to the NestJS endpoints, and render interactive charts.
-- Move database credentials and ports into environment variables via `@nestjs/config` and a `.env.example` template.
 
 ## License
 

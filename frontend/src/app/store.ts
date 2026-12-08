@@ -1,11 +1,15 @@
 import { configureStore, ThunkAction, Action } from '@reduxjs/toolkit';
-import counterReducer from '../features/counter/counterSlice';
+import catalogReducer from '../features/catalog/catalogSlice';
 
-export const store = configureStore({
-  reducer: {
-    counter: counterReducer,
-  },
-});
+export function createAppStore() {
+  return configureStore({
+    reducer: {
+      catalog: catalogReducer,
+    },
+  });
+}
+
+export const store = createAppStore();
 
 export type AppDispatch = typeof store.dispatch;
 export type RootState = ReturnType<typeof store.getState>;

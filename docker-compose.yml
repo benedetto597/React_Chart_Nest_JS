@@ -1,21 +1,16 @@
-version: "2.4"
-
 services:
-  mysql:
-    container_name: ChartApp
-    image: mysql:5.7.25
-    volumes:
-      - mysql-volume:/var/lib/mysql
+  postgres:
+    image: postgres:17-alpine
+    container_name: react-chart-nestjs-db
+    restart: unless-stopped
     ports:
-      - "3306:3306"
-    hostname: VIP
+      - "5432:5432"
     environment:
-      MYSQL_DATABASE: 'charApp'
-      MYSQL_USER: 'admin'
-      MYSQL_PASSWORD: 'admin'
-      MYSQL_ROOT_PASSWORD: 'admin'
+      POSTGRES_DB: ${POSTGRES_DB:-chartapp}
+      POSTGRES_USER: ${POSTGRES_USER:-chartapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
 
-volumes: 
-  mysql-volume:
-    external: true
-    
+volumes:
+  postgres-data:

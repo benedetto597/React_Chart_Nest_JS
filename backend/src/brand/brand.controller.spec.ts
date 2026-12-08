@@ -4,11 +4,18 @@ import { BrandService } from './brand.service';
 
 describe('BrandController', () => {
   let controller: BrandController;
+  const mockBrandService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BrandController],
-      providers: [BrandService],
+      providers: [{ provide: BrandService, useValue: mockBrandService }],
     }).compile();
 
     controller = module.get<BrandController>(BrandController);

@@ -1,9 +1,14 @@
 import { Module } from '@nestjs/common';
-import { CategoryService } from './category.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Product } from '../product/entities/product.entity';
 import { CategoryController } from './category.controller';
+import { CategoryService } from './category.service';
+import { Category } from './entities/category.entity';
 
 @Module({
+  imports: [TypeOrmModule.forFeature([Category, Product])],
   controllers: [CategoryController],
-  providers: [CategoryService]
+  providers: [CategoryService],
+  exports: [TypeOrmModule],
 })
 export class CategoryModule {}
