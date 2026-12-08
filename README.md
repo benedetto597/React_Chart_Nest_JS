@@ -8,6 +8,11 @@
 ![TypeORM](https://img.shields.io/badge/TypeORM-0.2-FE0803)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Live demo](https://img.shields.io/badge/live-demo-2ea44f)](https://chart-nest-demo.vercel.app)
+
+🔗 **Live demo:** https://chart-nest-demo.vercel.app
+
+![Product catalog dashboard with KPI cards and charts](docs/assets/demo.jpg)
 
 Full-stack TypeScript product-catalog dashboard combining a **React 18 + Redux Toolkit + Chart.js** frontend with a **NestJS 8 + TypeORM 0.2 + PostgreSQL** REST API, structured to deploy as a single **Vercel** project (static SPA + single Node.js serverless function backed by Neon Postgres).
 
