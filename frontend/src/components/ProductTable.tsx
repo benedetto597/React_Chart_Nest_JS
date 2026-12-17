@@ -21,19 +21,22 @@ export function ProductTable({
   onDelete,
 }: ProductTableProps) {
   return (
-    <section className="card table-card" aria-label="Product catalog">
-      <div className="card-header">
-        <h2 className="card-title">Products ({products.length})</h2>
-        <span className="card-subtitle">
-          Seed rows are read-only; visitor entries can be deleted
-        </span>
+    <section className="dk-panel" aria-label="Product catalog">
+      <div className="panel-header">
+        <h2>Products ({products.length})</h2>
+        <p className="panel-caption">
+          Seed rows are read-only; visitor entries can be deleted.
+        </p>
       </div>
 
       {products.length === 0 ? (
-        <p className="empty-state">No products found.</p>
+        <p className="empty-state">
+          No products in the catalog yet. Add a product above to populate the
+          table and charts.
+        </p>
       ) : (
-        <div className="table-scroll">
-          <table className="product-table">
+        <div className="dk-table-scroll">
+          <table className="dk-table product-table">
             <thead>
               <tr>
                 <th>Name</th>
@@ -53,19 +56,19 @@ export function ProductTable({
                     <td className="product-name-cell">{product.name}</td>
                     <td>{product.brand?.name ?? '—'}</td>
                     <td>{product.category?.name ?? '—'}</td>
-                    <td className="num-col">
+                    <td className="num-col dk-num">
                       {currencyFormatter.format(product.price)}
                     </td>
-                    <td className="num-col">
+                    <td className="num-col dk-num">
                       {integerFormatter.format(product.stock)}
                     </td>
                     <td className="action-col">
                       {isReadOnly ? (
-                        <span className="badge-readonly">Seed</span>
+                        <span className="dk-chip">Seed</span>
                       ) : (
                         <button
                           type="button"
-                          className="btn-danger"
+                          className="dk-btn dk-btn--ghost btn-delete"
                           onClick={() => onDelete(product.id)}
                           disabled={isDeleting}
                         >

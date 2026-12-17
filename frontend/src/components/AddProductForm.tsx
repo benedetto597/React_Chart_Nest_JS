@@ -73,7 +73,11 @@ export function AddProductForm({
       return null;
     }
     const parsedPrice = Number(trimmedPrice);
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > MAX_PRICE) {
+    if (
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice < 0 ||
+      parsedPrice > MAX_PRICE
+    ) {
       setValidationError(`Price must be between 0 and ${MAX_PRICE}.`);
       return null;
     }
@@ -125,19 +129,20 @@ export function AddProductForm({
   const activeError = validationError || submitError;
 
   return (
-    <section className="card form-card" aria-label="Add product">
-      <div className="card-header">
-        <h2 className="card-title">Add product</h2>
-        <span className="card-subtitle">
-          New entries update KPIs and charts immediately
-        </span>
+    <section className="dk-panel" aria-label="Add product">
+      <div className="panel-header">
+        <h2>Add product</h2>
+        <p className="panel-caption">
+          New entries update KPIs and charts immediately.
+        </p>
       </div>
 
       <form className="product-form" onSubmit={handleSubmit} noValidate>
-        <div className="form-field form-field-wide">
+        <div className="dk-field form-field-wide">
           <label htmlFor="product-name">Product name</label>
           <input
             id="product-name"
+            className="dk-input"
             name="name"
             type="text"
             maxLength={80}
@@ -153,10 +158,11 @@ export function AddProductForm({
           />
         </div>
 
-        <div className="form-field">
+        <div className="dk-field">
           <label htmlFor="product-brand">Brand</label>
           <select
             id="product-brand"
+            className="dk-input"
             name="brandId"
             value={brandId}
             onChange={(e) => setBrandId(e.target.value)}
@@ -171,10 +177,11 @@ export function AddProductForm({
           </select>
         </div>
 
-        <div className="form-field">
+        <div className="dk-field">
           <label htmlFor="product-category">Category</label>
           <select
             id="product-category"
+            className="dk-input"
             name="categoryId"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
@@ -189,10 +196,11 @@ export function AddProductForm({
           </select>
         </div>
 
-        <div className="form-field">
+        <div className="dk-field">
           <label htmlFor="product-price">Price (USD)</label>
           <input
             id="product-price"
+            className="dk-input"
             name="price"
             type="text"
             inputMode="decimal"
@@ -207,10 +215,11 @@ export function AddProductForm({
           />
         </div>
 
-        <div className="form-field">
+        <div className="dk-field">
           <label htmlFor="product-stock">Stock</label>
           <input
             id="product-stock"
+            className="dk-input"
             name="stock"
             type="text"
             inputMode="numeric"
@@ -228,8 +237,10 @@ export function AddProductForm({
         <div className="form-actions">
           <button
             type="submit"
-            className="btn-primary"
-            disabled={submitting || brands.length === 0 || categories.length === 0}
+            className="dk-btn dk-btn--primary"
+            disabled={
+              submitting || brands.length === 0 || categories.length === 0
+            }
           >
             {submitting ? 'Adding...' : 'Add product'}
           </button>
@@ -237,12 +248,12 @@ export function AddProductForm({
       </form>
 
       {activeError && (
-        <p className="alert alert-error" role="alert">
+        <p className="feedback-banner feedback-banner--error" role="alert">
           {activeError}
         </p>
       )}
       {successMessage && !activeError && (
-        <p className="alert alert-success" role="status">
+        <p className="feedback-banner feedback-banner--ok" role="status">
           {successMessage}
         </p>
       )}
