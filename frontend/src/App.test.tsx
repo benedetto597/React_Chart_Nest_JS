@@ -1,20 +1,21 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { vi } from 'vitest';
 import App from './App';
 import { createAppStore } from './app/store';
 
-jest.mock('react-chartjs-2', () => ({
+vi.mock('react-chartjs-2', () => ({
   Bar: () => <div data-testid="bar-chart" />,
   Doughnut: () => <div data-testid="doughnut-chart" />,
 }));
 
 describe('App dashboard', () => {
-  const originalFetch = global.fetch;
+  const originalFetch = globalThis.fetch;
 
   afterEach(() => {
-    global.fetch = originalFetch;
-    jest.restoreAllMocks();
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
   });
 
   it('renders public demo notice, KPIs, charts, and delete button only for visitor rows', async () => {
@@ -72,7 +73,7 @@ describe('App dashboard', () => {
       },
     };
 
-    global.fetch = jest.fn((input: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       const body = mockResponses[url];
       return Promise.resolve({

@@ -6,7 +6,7 @@ import {
   Product,
 } from './types';
 
-const API_BASE = (process.env.REACT_APP_API_URL || '/api').replace(/\/$/, '');
+const API_BASE = (import.meta.env.REACT_APP_API_URL || '/api').replace(/\/$/, '');
 
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {

@@ -2,7 +2,8 @@
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-1.8-764ABC?logo=redux&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-2-764ABC?logo=redux&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-4-FF6384?logo=chartdotjs&logoColor=white)
 ![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
 ![TypeORM](https://img.shields.io/badge/TypeORM-0.3-FE0803)
@@ -35,13 +36,13 @@ Full-stack TypeScript product-catalog dashboard combining a **React 18 + Redux T
   - Swagger UI served at `/api/docs` during local development and omitted in the serverless entrypoint.
   - Tested with Vitest 5 (`unplugin-swc`) and linted with ESLint 10 flat config.
 - **Single-project Vercel deployment (`api/index.js` + `vercel.json`)**:
-  - Serves the static CRA build from `frontend/build` and rewrites `/api/(.*)` to the single CommonJS serverless handler `api/index.js`, which dynamically imports the compiled ESM `backend/dist/serverless.js` bundle and caches the initialized NestJS instance across warm invocations.
+  - Serves the static Vite build from `frontend/build` and rewrites `/api/(.*)` to the single CommonJS serverless handler `api/index.js`, which dynamically imports the compiled ESM `backend/dist/serverless.js` bundle and caches the initialized NestJS instance across warm invocations.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Client["Frontend (CRA · React 18 · Redux Toolkit · Chart.js)"]
+    subgraph Client["Frontend (Vite · React 18 · Redux Toolkit · Chart.js)"]
         UI["Dashboard UI<br/>KPIs · Charts · Form · Table"]
         STORE["Redux Store<br/>catalogSlice + async thunks"]
         UI <--> STORE
@@ -127,18 +128,14 @@ The API listens on `http://localhost:3000/api` and Swagger UI is available at `h
 
 ### 4. Install and run the frontend
 
-Run CRA on port `3001` (`frontend/package.json` proxies `/api` requests to `http://localhost:3000`):
+Run the Vite dev server on port `3001` (`frontend/vite.config.ts` proxies `/api` requests to `http://localhost:3000`):
 
 ```bash
 npm ci --prefix frontend
-PORT=3001 npm start --prefix frontend
+npm run dev --prefix frontend
 ```
 
-On Windows PowerShell:
-
-```powershell
-$env:PORT = "3001"; npm start --prefix frontend
-```
+`npm start --prefix frontend` is an alias for `npm run dev`. To point the frontend at a different API base URL, set `REACT_APP_API_URL` (it defaults to `/api`; Vite is configured to expose both `VITE_` and `REACT_APP_` environment variables).
 
 ## Deploying to Vercel
 
@@ -173,17 +170,20 @@ TEST_DATABASE_URL=postgresql://chartapp:$POSTGRES_PASSWORD@localhost:5432/catalo
 # Backend serverless smoke test (after building)
 TEST_DATABASE_URL=postgresql://chartapp:$POSTGRES_PASSWORD@localhost:5432/catalog_test node --no-experimental-require-module backend/test/serverless-smoke.mjs
 
-# Frontend unit/component tests
-CI=true npm test --prefix frontend
+# Frontend unit/component tests (Vitest)
+npm test --prefix frontend
 
-# Frontend production build
-CI=true npm run build --prefix frontend
+# Frontend typecheck and production build (Vite)
+npm run build --prefix frontend
 ```
+
+Continuous integration runs on pushes to `main` and pull requests via [`.github/workflows/ci.yml`](.github/workflows/ci.yml), running both the backend and frontend checks on Node 22.
 
 ## Project structure
 
 ```text
 React_Chart_Nest_JS/
+├── .github/workflows/ci.yml      # GitHub Actions CI for backend and frontend
 ├── api/
 │   └── index.js                  # Vercel serverless CommonJS entrypoint (/api/* -> dynamic ESM import)
 ├── backend/                      # NestJS 12 (ESM) + TypeORM 0.3 + PostgreSQL REST API
@@ -200,7 +200,7 @@ React_Chart_Nest_JS/
 │       ├── brand/                # Brand entity, DTOs, controller, service, Vitest specs
 │       ├── category/             # Category entity, DTOs, controller, service, Vitest specs
 │       └── product/              # Product entity, DTOs, controller, service, Vitest specs
-├── frontend/                     # React 18 + Redux Toolkit + Chart.js dashboard
+├── frontend/                     # Vite + React 18 + Redux Toolkit + Chart.js dashboard
 │   └── src/
 │       ├── app/                  # Redux store and typed hooks
 │       ├── components/           # DemoNotice, KpiCards, CatalogCharts, AddProductForm, ProductTable
