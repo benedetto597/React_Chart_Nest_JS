@@ -5,9 +5,10 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
-import { Brand } from '../../brand/entities/brand.entity';
-import { Category } from '../../category/entities/category.entity';
+import { Brand } from '../../brand/entities/brand.entity.js';
+import { Category } from '../../category/entities/category.entity.js';
 
 const numericTransformer = {
   to: (value: number): number => value,
@@ -45,14 +46,14 @@ export class Product {
     onDelete: 'RESTRICT',
   })
   @JoinColumn({ name: 'brandId' })
-  brand: Brand;
+  brand: Relation<Brand>;
 
   @ManyToOne(() => Category, (category) => category.products, {
     nullable: false,
     onDelete: 'RESTRICT',
   })
   @JoinColumn({ name: 'categoryId' })
-  category: Category;
+  category: Relation<Category>;
 
   @Column({ type: 'boolean', default: false })
   isSeed: boolean;

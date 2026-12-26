@@ -4,8 +4,9 @@ import {
   Entity,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
-import { Product } from '../../product/entities/product.entity';
+import { Product } from '../../product/entities/product.entity.js';
 
 @Entity('category')
 export class Category {
@@ -22,5 +23,5 @@ export class Category {
   createdAt: Date;
 
   @OneToMany(() => Product, (product) => product.category)
-  products: Product[];
+  products: Relation<Product[]>;
 }

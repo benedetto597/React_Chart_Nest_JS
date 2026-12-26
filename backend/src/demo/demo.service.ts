@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Connection, EntityManager } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 
 export const DEMO_MAX_NON_SEED_ENTITIES = 20;
 export const DEMO_PRODUCT_CAP_LOCK_ID = 74219032;
 
 @Injectable()
 export class DemoService {
-  constructor(private readonly connection: Connection) {}
+  constructor(private readonly dataSource: DataSource) {}
 
   isDemoMode(): boolean {
     return process.env.DEMO_MODE === 'true';
@@ -33,12 +33,12 @@ export class DemoService {
 
     const ttlHours = this.getTtlHours();
 
-    await this.connection.query(
+    await this.dataSource.query(
       `DELETE FROM product WHERE "isSeed" = false AND "createdAt" < NOW() - ($1 * INTERVAL '1 hour')`,
       [ttlHours],
     );
 
-    await this.connection.query(
+    await this.dataSource.query(
       `DELETE FROM brand b
        WHERE b."isSeed" = false
          AND b."createdAt" < NOW() - ($1 * INTERVAL '1 hour')
@@ -46,7 +46,7 @@ export class DemoService {
       [ttlHours],
     );
 
-    await this.connection.query(
+    await this.dataSource.query(
       `DELETE FROM category c
        WHERE c."isSeed" = false
          AND c."createdAt" < NOW() - ($1 * INTERVAL '1 hour')

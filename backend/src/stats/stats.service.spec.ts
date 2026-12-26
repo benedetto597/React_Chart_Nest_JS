@@ -1,10 +1,10 @@
-import { Connection } from 'typeorm';
-import { DemoService } from '../demo/demo.service';
-import { StatsService } from './stats.service';
+import { DataSource } from 'typeorm';
+import { DemoService } from '../demo/demo.service.js';
+import { StatsService } from './stats.service.js';
 
 describe('StatsService', () => {
   it('runs demo cleanup and converts SQL aggregates to numbers', async () => {
-    const query = jest
+    const query = vi
       .fn()
       .mockResolvedValueOnce([
         { name: 'Aether Audio', count: '7' },
@@ -18,9 +18,9 @@ describe('StatsService', () => {
         { products: '7', units: '150', stockValue: '12345.67' },
       ]);
 
-    const cleanupExpired = jest.fn().mockResolvedValue(undefined);
+    const cleanupExpired = vi.fn().mockResolvedValue(undefined);
     const service = new StatsService(
-      { query } as unknown as Connection,
+      { query } as unknown as DataSource,
       { cleanupExpired } as unknown as DemoService,
     );
 

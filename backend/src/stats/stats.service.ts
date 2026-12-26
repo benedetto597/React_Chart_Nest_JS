@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Connection } from 'typeorm';
-import { DemoService } from '../demo/demo.service';
+import { DataSource } from 'typeorm';
+import { DemoService } from '../demo/demo.service.js';
 
 export interface BrandCountStat {
   name: string;
@@ -25,7 +25,7 @@ export interface CatalogStatsResponse {
 @Injectable()
 export class StatsService {
   constructor(
-    private readonly connection: Connection,
+    private readonly dataSource: DataSource,
     private readonly demoService: DemoService,
   ) {}
 
@@ -33,21 +33,21 @@ export class StatsService {
     await this.demoService.cleanupExpired();
 
     const [brandRows, categoryRows, totalsRows] = await Promise.all([
-      this.connection.query(`
+      this.dataSource.query(`
         SELECT b.name AS name, COUNT(p.id)::int AS count
         FROM brand b
         LEFT JOIN product p ON p."brandId" = b.id
         GROUP BY b.id, b.name
         ORDER BY count DESC, b.name ASC
       `),
-      this.connection.query(`
+      this.dataSource.query(`
         SELECT c.name AS name, COALESCE(ROUND(SUM(p.price * p.stock), 2), 0) AS value
         FROM category c
         LEFT JOIN product p ON p."categoryId" = c.id
         GROUP BY c.id, c.name
         ORDER BY value DESC, c.name ASC
       `),
-      this.connection.query(`
+      this.dataSource.query(`
         SELECT
           COUNT(p.id)::int AS products,
           COALESCE(SUM(p.stock), 0) AS units,
@@ -63,10 +63,12 @@ export class StatsService {
     };
 
     return {
-      productsByBrand: brandRows.map((row: { name: string; count: string | number }) => ({
-        name: row.name,
-        count: Number(row.count),
-      })),
+      productsByBrand: brandRows.map(
+        (row: { name: string; count: string | number }) => ({
+          name: row.name,
+          count: Number(row.count),
+        }),
+      ),
       stockValueByCategory: categoryRows.map(
         (row: { name: string; value: string | number }) => ({
           name: row.name,

@@ -2,15 +2,17 @@ import 'pg';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { BrandModule } from './brand/brand.module';
-import { CategoryModule } from './category/category.module';
-import { buildTypeOrmOptions } from './database/database.config';
-import { DemoModule } from './demo/demo.module';
-import { ProductModule } from './product/product.module';
-import { SeedModule } from './seed/seed.module';
-import { StatsModule } from './stats/stats.module';
+import { DataSource } from 'typeorm';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+import { BrandModule } from './brand/brand.module.js';
+import { CategoryModule } from './category/category.module.js';
+import { buildTypeOrmOptions } from './database/database.config.js';
+import { DemoModule } from './demo/demo.module.js';
+import { runPendingMigrationsWithLock } from './migrations/run-migrations.js';
+import { ProductModule } from './product/product.module.js';
+import { SeedModule } from './seed/seed.module.js';
+import { StatsModule } from './stats/stats.module.js';
 
 @Module({
   imports: [
@@ -22,6 +24,23 @@ import { StatsModule } from './stats/stats.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: buildTypeOrmOptions,
+      dataSourceFactory: async (options) => {
+        if (!options) {
+          throw new Error('TypeORM options are required');
+        }
+        const shouldMigrate = options.migrationsRun !== false;
+        const dataSource = new DataSource({ ...options, migrationsRun: false });
+        await dataSource.initialize();
+        if (shouldMigrate) {
+          try {
+            await runPendingMigrationsWithLock(dataSource);
+          } catch (err) {
+            await dataSource.destroy();
+            throw err;
+          }
+        }
+        return dataSource;
+      },
     }),
     DemoModule,
     SeedModule,

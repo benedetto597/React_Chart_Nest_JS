@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { BrandService } from './brand.service';
+import { BrandService } from './brand.service.js';
 
 describe('BrandService', () => {
   let service: BrandService;
@@ -13,20 +13,23 @@ describe('BrandService', () => {
 
   beforeEach(() => {
     brandRepo = {
-      count: jest.fn(),
-      findOne: jest.fn(),
-      find: jest.fn(),
-      create: jest.fn((v) => v),
-      save: jest.fn((v) => Promise.resolve({ id: 10, createdAt: new Date(), ...v })),
-      delete: jest.fn(),
+      count: vi.fn(),
+      findOne: vi.fn(),
+      findOneBy: vi.fn(),
+      find: vi.fn(),
+      create: vi.fn((v) => v),
+      save: vi.fn((v) =>
+        Promise.resolve({ id: 10, createdAt: new Date(), ...v }),
+      ),
+      delete: vi.fn(),
     };
     productRepo = {
-      count: jest.fn(),
+      count: vi.fn(),
     };
     demoService = {
-      isDemoMode: jest.fn().mockReturnValue(false),
-      cleanupExpired: jest.fn().mockResolvedValue(undefined),
-      getMaxNonSeedEntities: jest.fn().mockReturnValue(20),
+      isDemoMode: vi.fn().mockReturnValue(false),
+      cleanupExpired: vi.fn().mockResolvedValue(undefined),
+      getMaxNonSeedEntities: vi.fn().mockReturnValue(20),
     };
     service = new BrandService(brandRepo, productRepo, demoService);
   });
@@ -47,7 +50,7 @@ describe('BrandService', () => {
   });
 
   it('forbids updating or deleting a seed brand', async () => {
-    brandRepo.findOne.mockResolvedValue({
+    brandRepo.findOneBy.mockResolvedValue({
       id: 1,
       name: 'Aether Audio',
       isSeed: true,
@@ -59,7 +62,7 @@ describe('BrandService', () => {
   });
 
   it('rejects deleting a brand with associated products with 409', async () => {
-    brandRepo.findOne.mockResolvedValue({
+    brandRepo.findOneBy.mockResolvedValue({
       id: 10,
       name: 'Visitor Brand',
       isSeed: false,
@@ -69,7 +72,7 @@ describe('BrandService', () => {
   });
 
   it('throws 404 when brand does not exist', async () => {
-    brandRepo.findOne.mockResolvedValue(undefined);
+    brandRepo.findOneBy.mockResolvedValue(null);
     await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
   });
 });

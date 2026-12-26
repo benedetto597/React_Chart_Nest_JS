@@ -3,56 +3,57 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductService } from './product.service';
+import { ProductService } from './product.service.js';
 
 describe('ProductService', () => {
   let service: ProductService;
   let productRepo: any;
   let brandRepo: any;
   let categoryRepo: any;
-  let connection: any;
+  let dataSource: any;
   let demoService: any;
 
   beforeEach(() => {
     productRepo = {
-      find: jest.fn(),
-      findOne: jest.fn(),
-      save: jest.fn((v) => Promise.resolve(v)),
-      delete: jest.fn(),
+      find: vi.fn(),
+      findOne: vi.fn(),
+      findOneBy: vi.fn(),
+      save: vi.fn((v) => Promise.resolve(v)),
+      delete: vi.fn(),
     };
     brandRepo = {
-      findOne: jest.fn(),
+      findOneBy: vi.fn(),
     };
     categoryRepo = {
-      findOne: jest.fn(),
+      findOneBy: vi.fn(),
     };
     const manager = {
-      query: jest.fn().mockResolvedValue([]),
-      create: jest.fn((_entity, v) => v),
-      save: jest.fn((_entity, v) =>
+      query: vi.fn().mockResolvedValue([]),
+      create: vi.fn((_entity, v) => v),
+      save: vi.fn((_entity, v) =>
         Promise.resolve({ id: 41, createdAt: new Date(), ...v }),
       ),
     };
-    connection = {
-      transaction: jest.fn((cb) => cb(manager)),
+    dataSource = {
+      transaction: vi.fn((cb) => cb(manager)),
     };
     demoService = {
-      isDemoMode: jest.fn().mockReturnValue(false),
-      cleanupExpired: jest.fn().mockResolvedValue(undefined),
-      enforceProductCap: jest.fn().mockResolvedValue(undefined),
+      isDemoMode: vi.fn().mockReturnValue(false),
+      cleanupExpired: vi.fn().mockResolvedValue(undefined),
+      enforceProductCap: vi.fn().mockResolvedValue(undefined),
     };
     service = new ProductService(
       productRepo,
       brandRepo,
       categoryRepo,
-      connection,
+      dataSource,
       demoService,
     );
   });
 
   it('rejects unknown brandId with 400', async () => {
-    brandRepo.findOne.mockResolvedValue(undefined);
-    categoryRepo.findOne.mockResolvedValue({ id: 1, name: 'Audio' });
+    brandRepo.findOneBy.mockResolvedValue(null);
+    categoryRepo.findOneBy.mockResolvedValue({ id: 1, name: 'Audio' });
 
     await expect(
       service.create({
@@ -66,8 +67,8 @@ describe('ProductService', () => {
   });
 
   it('creates a visitor product with nested brand/category and numeric price', async () => {
-    brandRepo.findOne.mockResolvedValue({ id: 1, name: 'Aether Audio' });
-    categoryRepo.findOne.mockResolvedValue({ id: 2, name: 'Audio' });
+    brandRepo.findOneBy.mockResolvedValue({ id: 1, name: 'Aether Audio' });
+    categoryRepo.findOneBy.mockResolvedValue({ id: 2, name: 'Audio' });
 
     const created = await service.create({
       name: 'Widget',
@@ -86,7 +87,7 @@ describe('ProductService', () => {
   });
 
   it('forbids updating or deleting a seed product', async () => {
-    productRepo.findOne.mockResolvedValue({
+    const seedProduct = {
       id: 1,
       name: 'Seed Item',
       price: 100,
@@ -96,7 +97,9 @@ describe('ProductService', () => {
       brand: { id: 1, name: 'Aether Audio' },
       category: { id: 1, name: 'Audio' },
       isSeed: true,
-    });
+    };
+    productRepo.findOne.mockResolvedValue(seedProduct);
+    productRepo.findOneBy.mockResolvedValue(seedProduct);
 
     await expect(service.update(1, { name: 'Edited' })).rejects.toThrow(
       ForbiddenException,
@@ -105,7 +108,7 @@ describe('ProductService', () => {
   });
 
   it('throws 404 when product is missing', async () => {
-    productRepo.findOne.mockResolvedValue(undefined);
+    productRepo.findOne.mockResolvedValue(null);
     await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
   });
 });

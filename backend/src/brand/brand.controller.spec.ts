@@ -1,15 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BrandController } from './brand.controller';
-import { BrandService } from './brand.service';
+import { BrandController } from './brand.controller.js';
+import { BrandService } from './brand.service.js';
 
 describe('BrandController', () => {
   let controller: BrandController;
   const mockBrandService = {
-    create: jest.fn(),
-    findAll: jest.fn(),
-    findOne: jest.fn(),
-    update: jest.fn(),
-    remove: jest.fn(),
+    create: vi.fn(),
+    findAll: vi.fn(),
+    findOne: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
   };
 
   beforeEach(async () => {

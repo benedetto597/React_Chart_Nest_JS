@@ -1,8 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { Brand } from '../brand/entities/brand.entity';
-import { Category } from '../category/entities/category.entity';
-import { Product } from '../product/entities/product.entity';
+import { Brand } from '../brand/entities/brand.entity.js';
+import { Category } from '../category/entities/category.entity.js';
+import { migrations } from '../migrations/index.js';
+import { Product } from '../product/entities/product.entity.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
@@ -20,13 +21,16 @@ export function buildTypeOrmOptions(
   }
 
   const isLocal = isLocalDatabaseUrl(databaseUrl);
-  const synchronize = configService.get<string>('DB_SYNC') !== 'false';
+  const synchronize = configService.get<string>('DB_SYNC') === 'true';
+  const migrationsRun = configService.get<string>('DB_MIGRATE') !== 'false';
 
   return {
     type: 'postgres',
     url: databaseUrl,
     ssl: isLocal ? false : { rejectUnauthorized: true },
     entities: [Brand, Category, Product],
+    migrations,
+    migrationsRun,
     autoLoadEntities: true,
     synchronize,
     retryAttempts: 3,

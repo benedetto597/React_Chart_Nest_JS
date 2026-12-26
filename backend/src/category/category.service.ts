@@ -7,11 +7,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { DemoService } from '../demo/demo.service';
-import { Product } from '../product/entities/product.entity';
-import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
-import { Category } from './entities/category.entity';
+import { DemoService } from '../demo/demo.service.js';
+import { Product } from '../product/entities/product.entity.js';
+import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { UpdateCategoryDto } from './dto/update-category.dto.js';
+import { Category } from './entities/category.entity.js';
 
 export interface CategoryResponse {
   id: number;
@@ -87,7 +87,8 @@ export class CategoryService {
   }
 
   async findOne(id: number): Promise<CategoryResponse> {
-    const category = await this.categoryRepository.findOne(id);
+    const category =
+      id == null ? null : await this.categoryRepository.findOneBy({ id });
     if (!category) {
       throw new NotFoundException(`Category #${id} not found`);
     }
@@ -98,7 +99,8 @@ export class CategoryService {
     id: number,
     updateCategoryDto: UpdateCategoryDto,
   ): Promise<CategoryResponse> {
-    const category = await this.categoryRepository.findOne(id);
+    const category =
+      id == null ? null : await this.categoryRepository.findOneBy({ id });
     if (!category) {
       throw new NotFoundException(`Category #${id} not found`);
     }
@@ -132,7 +134,8 @@ export class CategoryService {
   }
 
   async remove(id: number): Promise<{ deleted: true; id: number }> {
-    const category = await this.categoryRepository.findOne(id);
+    const category =
+      id == null ? null : await this.categoryRepository.findOneBy({ id });
     if (!category) {
       throw new NotFoundException(`Category #${id} not found`);
     }

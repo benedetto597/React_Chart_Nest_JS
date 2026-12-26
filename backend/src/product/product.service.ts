@@ -5,16 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Connection, Repository } from 'typeorm';
-import { Brand } from '../brand/entities/brand.entity';
-import { Category } from '../category/entities/category.entity';
-import {
-  DEMO_PRODUCT_CAP_LOCK_ID,
-  DemoService,
-} from '../demo/demo.service';
-import { CreateProductDto } from './dto/create-product.dto';
-import { UpdateProductDto } from './dto/update-product.dto';
-import { Product } from './entities/product.entity';
+import { DataSource, Repository } from 'typeorm';
+import { Brand } from '../brand/entities/brand.entity.js';
+import { Category } from '../category/entities/category.entity.js';
+import { DEMO_PRODUCT_CAP_LOCK_ID, DemoService } from '../demo/demo.service.js';
+import { CreateProductDto } from './dto/create-product.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
+import { Product } from './entities/product.entity.js';
 
 export interface ProductResponse {
   id: number;
@@ -39,7 +36,7 @@ export class ProductService {
     private readonly brandRepository: Repository<Brand>,
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
-    private readonly connection: Connection,
+    private readonly dataSource: DataSource,
     private readonly demoService: DemoService,
   ) {}
 
@@ -71,8 +68,14 @@ export class ProductService {
     }
 
     const [brand, category] = await Promise.all([
-      this.brandRepository.findOne(createProductDto.brandId),
-      this.categoryRepository.findOne(createProductDto.categoryId),
+      createProductDto.brandId == null
+        ? null
+        : this.brandRepository.findOneBy({ id: createProductDto.brandId }),
+      createProductDto.categoryId == null
+        ? null
+        : this.categoryRepository.findOneBy({
+            id: createProductDto.categoryId,
+          }),
     ]);
 
     if (!brand) {
@@ -86,7 +89,7 @@ export class ProductService {
       );
     }
 
-    const saved = await this.connection.transaction(async (manager) => {
+    const saved = await this.dataSource.transaction(async (manager) => {
       if (this.demoService.isDemoMode()) {
         await manager.query(
           `SELECT pg_advisory_xact_lock(${DEMO_PRODUCT_CAP_LOCK_ID})`,
@@ -124,9 +127,13 @@ export class ProductService {
   }
 
   async findOne(id: number): Promise<ProductResponse> {
-    const product = await this.productRepository.findOne(id, {
-      relations: ['brand', 'category'],
-    });
+    const product =
+      id == null
+        ? null
+        : await this.productRepository.findOne({
+            where: { id },
+            relations: ['brand', 'category'],
+          });
     if (!product) {
       throw new NotFoundException(`Product #${id} not found`);
     }
@@ -137,9 +144,13 @@ export class ProductService {
     id: number,
     updateProductDto: UpdateProductDto,
   ): Promise<ProductResponse> {
-    const product = await this.productRepository.findOne(id, {
-      relations: ['brand', 'category'],
-    });
+    const product =
+      id == null
+        ? null
+        : await this.productRepository.findOne({
+            where: { id },
+            relations: ['brand', 'category'],
+          });
     if (!product) {
       throw new NotFoundException(`Product #${id} not found`);
     }
@@ -151,7 +162,9 @@ export class ProductService {
       if (updateProductDto.brandId === null) {
         throw new BadRequestException('brandId must be an integer');
       }
-      const brand = await this.brandRepository.findOne(updateProductDto.brandId);
+      const brand = await this.brandRepository.findOneBy({
+        id: updateProductDto.brandId,
+      });
       if (!brand) {
         throw new BadRequestException(
           `Unknown brandId: ${updateProductDto.brandId}`,
@@ -165,9 +178,9 @@ export class ProductService {
       if (updateProductDto.categoryId === null) {
         throw new BadRequestException('categoryId must be an integer');
       }
-      const category = await this.categoryRepository.findOne(
-        updateProductDto.categoryId,
-      );
+      const category = await this.categoryRepository.findOneBy({
+        id: updateProductDto.categoryId,
+      });
       if (!category) {
         throw new BadRequestException(
           `Unknown categoryId: ${updateProductDto.categoryId}`,
@@ -201,7 +214,8 @@ export class ProductService {
   }
 
   async remove(id: number): Promise<{ deleted: true; id: number }> {
-    const product = await this.productRepository.findOne(id);
+    const product =
+      id == null ? null : await this.productRepository.findOneBy({ id });
     if (!product) {
       throw new NotFoundException(`Product #${id} not found`);
     }

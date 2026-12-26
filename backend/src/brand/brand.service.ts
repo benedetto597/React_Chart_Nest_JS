@@ -7,11 +7,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { DemoService } from '../demo/demo.service';
-import { Product } from '../product/entities/product.entity';
-import { CreateBrandDto } from './dto/create-brand.dto';
-import { UpdateBrandDto } from './dto/update-brand.dto';
-import { Brand } from './entities/brand.entity';
+import { DemoService } from '../demo/demo.service.js';
+import { Product } from '../product/entities/product.entity.js';
+import { CreateBrandDto } from './dto/create-brand.dto.js';
+import { UpdateBrandDto } from './dto/update-brand.dto.js';
+import { Brand } from './entities/brand.entity.js';
 
 export interface BrandResponse {
   id: number;
@@ -85,7 +85,8 @@ export class BrandService {
   }
 
   async findOne(id: number): Promise<BrandResponse> {
-    const brand = await this.brandRepository.findOne(id);
+    const brand =
+      id == null ? null : await this.brandRepository.findOneBy({ id });
     if (!brand) {
       throw new NotFoundException(`Brand #${id} not found`);
     }
@@ -96,7 +97,8 @@ export class BrandService {
     id: number,
     updateBrandDto: UpdateBrandDto,
   ): Promise<BrandResponse> {
-    const brand = await this.brandRepository.findOne(id);
+    const brand =
+      id == null ? null : await this.brandRepository.findOneBy({ id });
     if (!brand) {
       throw new NotFoundException(`Brand #${id} not found`);
     }
@@ -128,7 +130,8 @@ export class BrandService {
   }
 
   async remove(id: number): Promise<{ deleted: true; id: number }> {
-    const brand = await this.brandRepository.findOne(id);
+    const brand =
+      id == null ? null : await this.brandRepository.findOneBy({ id });
     if (!brand) {
       throw new NotFoundException(`Brand #${id} not found`);
     }

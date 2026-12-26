@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 import 'pg';
-import * as express from 'express';
-import { Request, Response } from 'express';
-import { createApp } from './app.factory';
+import express, { Express, Request, Response } from 'express';
+import { createApp } from './app.factory.js';
 
-let cachedServerPromise: Promise<express.Express> | null = null;
+let cachedServerPromise: Promise<Express> | null = null;
 
-async function getServer(): Promise<express.Express> {
+async function getServer(): Promise<Express> {
   if (!cachedServerPromise) {
     cachedServerPromise = (async () => {
       const expressApp = express();
@@ -26,7 +25,7 @@ async function getServer(): Promise<express.Express> {
 }
 
 export async function handler(req: Request, res: Response): Promise<void> {
-  let server: express.Express;
+  let server: Express;
   try {
     server = await getServer();
   } catch (err) {

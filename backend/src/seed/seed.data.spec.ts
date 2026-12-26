@@ -1,4 +1,4 @@
-import { SEED_BRANDS, SEED_CATEGORIES, SEED_PRODUCTS } from './seed.data';
+import { SEED_BRANDS, SEED_CATEGORIES, SEED_PRODUCTS } from './seed.data.js';
 
 describe('seed.data', () => {
   it('defines exactly 6 brands, 5 categories, and 40 valid products', () => {

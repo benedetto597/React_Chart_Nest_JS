@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { CategoryService } from './category.service';
+import { CategoryService } from './category.service.js';
 
 describe('CategoryService', () => {
   let service: CategoryService;
@@ -13,20 +13,23 @@ describe('CategoryService', () => {
 
   beforeEach(() => {
     categoryRepo = {
-      count: jest.fn(),
-      findOne: jest.fn(),
-      find: jest.fn(),
-      create: jest.fn((v) => v),
-      save: jest.fn((v) => Promise.resolve({ id: 10, createdAt: new Date(), ...v })),
-      delete: jest.fn(),
+      count: vi.fn(),
+      findOne: vi.fn(),
+      findOneBy: vi.fn(),
+      find: vi.fn(),
+      create: vi.fn((v) => v),
+      save: vi.fn((v) =>
+        Promise.resolve({ id: 10, createdAt: new Date(), ...v }),
+      ),
+      delete: vi.fn(),
     };
     productRepo = {
-      count: jest.fn(),
+      count: vi.fn(),
     };
     demoService = {
-      isDemoMode: jest.fn().mockReturnValue(false),
-      cleanupExpired: jest.fn().mockResolvedValue(undefined),
-      getMaxNonSeedEntities: jest.fn().mockReturnValue(20),
+      isDemoMode: vi.fn().mockReturnValue(false),
+      cleanupExpired: vi.fn().mockResolvedValue(undefined),
+      getMaxNonSeedEntities: vi.fn().mockReturnValue(20),
     };
     service = new CategoryService(categoryRepo, productRepo, demoService);
   });
@@ -47,7 +50,7 @@ describe('CategoryService', () => {
   });
 
   it('forbids updating or deleting a seed category', async () => {
-    categoryRepo.findOne.mockResolvedValue({
+    categoryRepo.findOneBy.mockResolvedValue({
       id: 1,
       name: 'Audio',
       isSeed: true,
@@ -59,7 +62,7 @@ describe('CategoryService', () => {
   });
 
   it('rejects deleting a category with associated products with 409', async () => {
-    categoryRepo.findOne.mockResolvedValue({
+    categoryRepo.findOneBy.mockResolvedValue({
       id: 10,
       name: 'Visitor Category',
       isSeed: false,
@@ -69,7 +72,7 @@ describe('CategoryService', () => {
   });
 
   it('throws 404 when category does not exist', async () => {
-    categoryRepo.findOne.mockResolvedValue(undefined);
+    categoryRepo.findOneBy.mockResolvedValue(null);
     await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
   });
 });

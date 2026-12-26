@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Express } from 'express';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
 
 export interface CreateAppOptions {
   expressApp?: Express;

@@ -1,23 +1,25 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
-import { Connection } from 'typeorm';
-import { Brand } from '../brand/entities/brand.entity';
-import { Category } from '../category/entities/category.entity';
-import { Product } from '../product/entities/product.entity';
-import { SEED_BRANDS, SEED_CATEGORIES, SEED_PRODUCTS } from './seed.data';
+import { DataSource } from 'typeorm';
+import { Brand } from '../brand/entities/brand.entity.js';
+import { Category } from '../category/entities/category.entity.js';
+import { Product } from '../product/entities/product.entity.js';
+import { SEED_BRANDS, SEED_CATEGORIES, SEED_PRODUCTS } from './seed.data.js';
 
 const SEED_ADVISORY_LOCK_ID = 74219031;
 
 @Injectable()
 export class SeedService implements OnApplicationBootstrap {
-  constructor(private readonly connection: Connection) {}
+  constructor(private readonly dataSource: DataSource) {}
 
   async onApplicationBootstrap(): Promise<void> {
     await this.seedIfEmpty();
   }
 
   async seedIfEmpty(): Promise<boolean> {
-    return this.connection.transaction(async (manager) => {
-      await manager.query(`SELECT pg_advisory_xact_lock(${SEED_ADVISORY_LOCK_ID})`);
+    return this.dataSource.transaction(async (manager) => {
+      await manager.query(
+        `SELECT pg_advisory_xact_lock(${SEED_ADVISORY_LOCK_ID})`,
+      );
 
       const brandCount = await manager.count(Brand);
       const categoryCount = await manager.count(Category);

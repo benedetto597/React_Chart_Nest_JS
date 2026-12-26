@@ -1,5 +1,5 @@
-import { Connection, EntityManager } from 'typeorm';
-import { DemoService } from './demo.service';
+import { DataSource, EntityManager } from 'typeorm';
+import { DemoService } from './demo.service.js';
 
 describe('DemoService', () => {
   const originalEnv = { ...process.env };
@@ -10,8 +10,8 @@ describe('DemoService', () => {
 
   it('skips cleanup when DEMO_MODE is not true', async () => {
     delete process.env.DEMO_MODE;
-    const query = jest.fn();
-    const service = new DemoService({ query } as unknown as Connection);
+    const query = vi.fn();
+    const service = new DemoService({ query } as unknown as DataSource);
 
     await service.cleanupExpired();
     expect(query).not.toHaveBeenCalled();
@@ -20,8 +20,8 @@ describe('DemoService', () => {
   it('deletes expired non-seed products before orphan brands and categories', async () => {
     process.env.DEMO_MODE = 'true';
     process.env.DEMO_TTL_HOURS = '12';
-    const query = jest.fn().mockResolvedValue([]);
-    const service = new DemoService({ query } as unknown as Connection);
+    const query = vi.fn().mockResolvedValue([]);
+    const service = new DemoService({ query } as unknown as DataSource);
 
     await service.cleanupExpired();
 
@@ -35,9 +35,11 @@ describe('DemoService', () => {
   it('evicts oldest non-seed products when total exceeds MAX_PRODUCTS', async () => {
     process.env.DEMO_MODE = 'true';
     process.env.MAX_PRODUCTS = '50';
-    const service = new DemoService({ query: jest.fn() } as unknown as Connection);
+    const service = new DemoService({
+      query: vi.fn(),
+    } as unknown as DataSource);
 
-    const managerQuery = jest
+    const managerQuery = vi
       .fn()
       .mockResolvedValueOnce([{ count: 52 }])
       .mockResolvedValueOnce([]);
