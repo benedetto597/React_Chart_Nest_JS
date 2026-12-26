@@ -100,7 +100,7 @@ function App() {
                 <DemoNotice />
               </dd>
               <dt>Source</dt>
-              <dd>benedetto597/React_Chart_Nest_JS</dd>
+              <dd><a href="https://github.com/benedetto597/React_Chart_Nest_JS">benedetto597/React_Chart_Nest_JS</a></dd>
             </dl>
           </div>
         </div>

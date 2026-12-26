@@ -123,8 +123,10 @@ test('muestra la cabecera y los estados de carga', async () => {
       .getAttribute('href')
   ).toBe('https://github.com/benedetto597/React_Chart_Nest_JS');
   expect(
-    screen.getByText('benedetto597/React_Chart_Nest_JS')
-  ).toBeTruthy();
+    screen
+      .getByRole('link', { name: 'benedetto597/React_Chart_Nest_JS' })
+      .getAttribute('href')
+  ).toBe('https://github.com/benedetto597/React_Chart_Nest_JS');
 });
 
 test('muestra indicadores, gráficas y tabla', async () => {
